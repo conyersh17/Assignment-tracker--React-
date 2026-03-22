@@ -1,0 +1,14 @@
+{
+  "name": "pink-assignment-tracker",
+  "version": "1.0.0",
+  "description": "Cute pink assignment tracker app built with Electron",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Hope Conyers",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^25.9.8"
+  }
+}

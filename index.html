@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pink Assignment Tracker</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #fff0f6;
+      color: #ff4f9a;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #sidebar {
+      width: 180px;
+      background: #ff9ecf;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 0;
+      box-shadow: 2px 0 8px #ff6eb4;
+    }
+    #sidebar h2 {
+      margin: 0 0 20px 20px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      font-size: 1.3em;
+      user-select: none;
+      color: white;
+    }
+    .menu-item {
+      padding: 15px 20px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.3s ease;
+      color: white;
+      user-select: none;
+      border-left: 4px solid transparent;
+    }
+    .menu-item:hover { background: #ff69b4; }
+    .menu-item.active { background: #ff69b4; border-left: 4px solid #fff; }
+    main {
+      flex-grow: 1;
+      padding: 20px 40px;
+      overflow-y: auto;
+      background: white;
+      border-radius: 20px 0 0 20px;
+      box-shadow: inset 0 0 20px #ffbfdc;
+      position: relative;
+    }
+    h1 { margin-top: 0; font-weight: 900; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    button {
+      background: #ff4f9a;
+      border: none;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      margin-top: 10px;
+    }
+    button:hover { background: #ff85b3; }
+    input, select, textarea {
+      padding: 8px 12px;
+      margin: 6px 0 12px 0;
+      border: 2px solid #ff9ecf;
+      border-radius: 12px;
+      width: 100%;
+      font-size: 1em;
+      color: #ff4f9a;
+      font-weight: 600;
+      outline: none;
+      box-sizing: border-box;
+      transition: border-color 0.3s ease;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #ff4f9a; }
+    #assignments-list, #classes-list, #grades-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    #assignments-list li, #classes-list li, #grades-list li {
+      padding: 12px;
+      border-radius: 12px;
+      background: #ffe6f1;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 0 6px #ffbfdc;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    #assignments-list li:hover, #classes-list li:hover, #grades-list li:hover { background: #ffbfdc; }
+    .btn-group button {
+      background: #ff85b3;
+      padding: 6px 12px;
+      margin-left: 6px;
+      font-size: 0.9em;
+    }
+    .btn-group button:hover { background: #ff4f9a; }
+
+    /* Calendar */
+    #calendar-header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 10px;
+      color: #ff4f9a;
+      font-weight: bold;
+    }
+    #calendar-header button { background: #ff85b3; border: none; color: #fff; padding: 5px 10px; cursor: pointer; border-radius: 5px; }
+    #calendar-container {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      user-select: none;
+    }
+    .calendar-day {
+      background: #FFD6EA;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.25s ease;
+      box-shadow: 0 0 8px #FF9ECF;
+      font-weight: 600;
+      color: #FF4F9A;
+    }
+    .calendar-day:hover { background: #FF9ECF; color: white; }
+    .calendar-day.today { border: 2px solid #FF4F9A; font-weight: 700; }
+    .calendar-day.assignment { background: #FF4F9A; color: white; box-shadow: 0 0 15px #FF4F9A; }
+    .calendar-header { font-weight: 700; color: #FF4F9A; padding-bottom: 10px; text-align: center; user-select: none; }
+    #date-modal {
+      display: none;
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: #FFE6F1;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 0 15px #ffbfdc;
+      max-width: 350px;
+      z-index: 10;
+    }
+    #modal-overlay {
+      display: none;
+      position: fixed;
+      top:0; left:0;
+      width: 100vw; height: 100vh;
+      background: rgba(255,105,180,0.2);
+      z-index: 5;
+    }
+    #date-modal h3 { margin-top: 0; color: #ff4f9a; }
+    #modal-assignment-list { max-height: 200px; overflow-y: auto; margin-bottom: 10px; padding-left: 20px; }
+    #summary-charts { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+    canvas {
+      background: #ffe6f1;
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 0 15px #ffbfdc;
+      max-width: 400px;
+      width: 100%;
+      height: 300px;
+    }
+
+    /* ===== SYLLABUS / GRADING SCALE STYLES ===== */
+    .class-card {
+      background: #ffe6f1;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 8px #ffbfdc;
+    }
+    .class-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .class-card-header h3 {
+      margin: 0;
+      font-size: 1.1em;
+      color: #ff4f9a;
+    }
+    .class-card-header .btn-group { display: flex; gap: 6px; }
+    .grading-scale-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.9em;
+    }
+    .grading-scale-table th {
+      text-align: left;
+      padding: 6px 8px;
+      color: #ff85b3;
+      border-bottom: 2px solid #ffbfdc;
+    }
+    .grading-scale-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #ffe0ef;
+    }
+    .weight-total {
+      font-size: 0.85em;
+      margin-top: 6px;
+      font-weight: 700;
+    }
+    .weight-total.ok { color: #4caf50; }
+    .weight-total.warn { color: #ff4f9a; }
+
+    /* Syllabus editor modal */
+    #syllabus-modal {
+      display: none;
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 0 30px #ffbfdc;
+      width: 420px;
+      max-width: 95vw;
+      max-height: 85vh;
+      overflow-y: auto;
+      z-index: 20;
+    }
+    #syllabus-modal h3 { margin-top: 0; color: #ff4f9a; font-size: 1.3em; }
+    #syllabus-overlay {
+      display: none;
+      position: fixed;
+      top:0; left:0;
+      width: 100vw; height: 100vh;
+      background: rgba(255,105,180,0.25);
+      z-index: 15;
+    }
+    .category-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .category-row input { margin: 0; width: auto; flex: 1; }
+    .category-row input.weight-input { width: 70px; flex: none; }
+    .category-row button {
+      margin: 0;
+      padding: 6px 10px;
+      font-size: 0.85em;
+      background: #ff85b3;
+    }
+    #add-category-btn { background: #ff9ecf; margin-top: 4px; }
+    #save-syllabus-btn { background: #ff4f9a; }
+    #cancel-syllabus-btn { background: #ffbfdc; color: #ff4f9a; margin-left: 8px; }
+
+    /* Grade category badge */
+    .category-badge {
+      display: inline-block;
+      background: #ff9ecf;
+      color: white;
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 0.8em;
+      margin-left: 6px;
+    }
+
+    /* Grade weight breakdown per class */
+    .grade-breakdown {
+      background: #fff0f6;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      border: 2px solid #ffbfdc;
+    }
+    .grade-breakdown h4 { margin: 0 0 8px 0; color: #ff4f9a; }
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9em;
+      padding: 3px 0;
+      border-bottom: 1px solid #ffe0ef;
+    }
+    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-row .cat-score { font-weight: 700; }
+    .breakdown-final {
+      margin-top: 8px;
+      font-weight: 900;
+      color: #ff4f9a;
+      font-size: 1.05em;
+    }
+    .calc-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #ffe6f1;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      box-shadow: 0 0 6px #ffbfdc;
+    }
+    .calc-item label { flex: 1; font-weight: 700; color: #ff4f9a; margin: 0; }
+    .calc-item .weight-tag { background: #ff9ecf; color: white; border-radius: 8px; padding: 2px 10px; font-size: 0.82em; font-weight: 700; white-space: nowrap; }
+    .calc-item input { width: 80px; margin: 0; text-align: center; flex: none; }
+    .result-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #ffe0ef; font-size: 0.95em; }
+    .result-row:last-child { border-bottom: none; }
+    .result-row .lbl { color: #ff85b3; }
+    .result-row .val { font-weight: 700; color: #ff4f9a; }
+    .result-highlight { border-radius: 12px; padding: 12px 16px; margin-top: 12px; font-weight: 700; font-size: 1.05em; text-align: center; color: white; }
+    .result-highlight.good { background: #4caf50; }
+    .result-highlight.warn { background: #ff9800; }
+    .result-highlight.bad { background: #f44336; }
+    .result-highlight.pink { background: #ff4f9a; }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <h2>Pink Tracker</h2>
+    <div class="menu-item active" data-screen="home">Home</div>
+    <div class="menu-item" data-screen="add">Add</div>
+    <div class="menu-item" data-screen="classes">Classes</div>
+    <div class="menu-item" data-screen="grades">Grades & GPA</div>
+    <div class="menu-item" data-screen="final">Final Grade</div>
+    <div class="menu-item" data-screen="calendar">Calendar</div>
+    <div class="menu-item" data-screen="summary">Summary</div>
+    <div class="menu-item" data-screen="calculator">Calculator</div>
+  </div>
+  <main>
+    <!-- Home -->
+    <div id="home" class="screen active">
+      <h1>Assignments</h1>
+      <ul id="assignments-list"></ul>
+      <button id="add-assignment-btn">+ Add Assignment</button>
+    </div>
+
+    <!-- Add Assignment -->
+    <div id="add" class="screen">
+      <h1>Add / Edit Assignment</h1>
+      <label>Name:</label>
+      <input type="text" id="assignment-name" placeholder="Assignment name" />
+      <label>Due Date:</label>
+      <input type="date" id="assignment-date" />
+      <label>Class:</label>
+      <select id="assignment-class"></select>
+      <label>Notes:</label>
+      <textarea id="assignment-notes" rows="3" placeholder="Optional notes"></textarea>
+      <button id="save-assignment-btn">Save Assignment</button>
+      <button id="cancel-assignment-btn">Cancel</button>
+      <button id="delete-assignment-btn" style="background:#ff85b3; display:none;">Delete Assignment</button>
+    </div>
+
+    <!-- Classes -->
+    <div id="classes" class="screen">
+      <h1>Classes</h1>
+      <div id="classes-list"></div>
+      <div style="display:flex; gap:10px; align-items:flex-end; margin-top:12px;">
+        <div style="flex:1">
+          <input type="text" id="new-class-name" placeholder="New class name" style="margin:0;" />
+        </div>
+        <button id="add-class-btn" style="margin:0;">Add Class</button>
+      </div>
+    </div>
+
+    <!-- Grades & GPA -->
+    <div id="grades" class="screen">
+      <h1>Grades & GPA</h1>
+
+      <div id="grade-breakdown-section"></div>
+
+      <ul id="grades-list"></ul>
+
+      <label>Assignment Name:</label>
+      <input type="text" id="grade-assignment-name" placeholder="Assignment name" />
+      <label>Class:</label>
+      <select id="grade-class"></select>
+      <label>Category:</label>
+      <select id="grade-category"><option value="">-- Select class first --</option></select>
+      <label>Score (0-100):</label>
+      <input type="number" id="grade-score" min="0" max="100" step="0.01" placeholder="e.g. 88.5" />
+
+      <button id="add-grade-btn">Add Grade</button>
+      <h3>Your Current GPA: <span id="gpa-display">2.75</span></h3>
+    </div>
+
+    <!-- Final Grade -->
+    <div id="final" class="screen">
+      <h1>Final Semester Grade</h1>
+      <label>Final Semester GPA (0.00 - 4.00):</label>
+      <input type="number" id="final-gpa-input" min="0" max="4" step="0.01" placeholder="e.g. 3.75" />
+      <label>Credits this semester:</label>
+      <input type="number" id="final-credits-input" min="0" step="0.1" placeholder="e.g. 15" />
+      <button id="save-final-btn">Save Final GPA</button>
+      <h3>Adjusted Overall GPA: <span id="adjusted-gpa-display">2.75</span></h3>
+    </div>
+
+    <!-- Calendar -->
+    <div id="calendar" class="screen">
+      <h1>Calendar</h1>
+      <div id="calendar-header">
+        <button id="prev-month-btn">Prev</button>
+        <div id="current-month-year"></div>
+        <button id="next-month-btn">Next</button>
+      </div>
+      <div id="calendar-container"></div>
+      <div id="date-modal">
+        <h3 id="modal-date"></h3>
+        <ul id="modal-assignment-list"></ul>
+        <button id="close-modal-btn">Close</button>
+      </div>
+      <div id="modal-overlay"></div>
+    </div>
+
+    <!-- Summary -->
+    <div id="summary" class="screen">
+      <h1>Summary</h1>
+      <div style="margin-top: 20px; font-weight: 700; color: #ff4f9a;">
+        <p>Total Assignments: <span id="total-assignments">0</span></p>
+        <p>Total Classes: <span id="total-classes">0</span></p>
+        <p>Current GPA: <span id="summary-gpa">2.75</span></p>
+        <p>Adjusted GPA: <span id="summary-adjusted-gpa">2.75</span></p>
+      </div>
+      <div id="summary-charts">
+        <canvas id="assignmentsPie"></canvas>
+        <canvas id="gradesBar"></canvas>
+        <canvas id="gpaLine"></canvas>
+      </div>
+    </div>
+    <!-- Grade Calculator -->
+    <div id="calculator" class="screen">
+      <h1>Grade Calculator</h1>
+      <p style="color:#ff85b3; margin-top:-10px; font-size:0.95em;">See what you need to pass. Select a class, enter your known scores, and we'll tell you what you need on the rest.</p>
+
+      <label>Select Class:</label>
+      <select id="calc-class"><option value="" disabled selected>Select class</option></select>
+
+      <div id="calc-items-container" style="margin-top:16px;"></div>
+
+      <div id="calc-result" style="display:none; margin-top:20px; background:#fff0f6; border-radius:16px; padding:20px; border: 2px solid #ffbfdc;">
+        <h3 style="margin-top:0; color:#ff4f9a;">📊 Results</h3>
+        <div id="calc-result-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Syllabus Editor Modal -->
+  <div id="syllabus-overlay"></div>
+  <div id="syllabus-modal">
+    <h3>📋 Edit Grading Scale — <span id="syllabus-class-name"></span></h3>
+    <p style="font-size:0.85em; color:#ff85b3; margin-top:-8px;">Enter category names and their % weight. Weights should add up to 100%.</p>
+    <div id="categories-container"></div>
+    <button id="add-category-btn">+ Add Category</button>
+    <div style="margin-top:14px;">
+      <button id="save-syllabus-btn">Save Grading Scale</button>
+      <button id="cancel-syllabus-btn">Cancel</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // ===== DATA =====
+    let assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+    let savedClasses = JSON.parse(localStorage.getItem('classes') || 'null');
+    let classes = savedClasses !== null ? savedClasses : ["CS 525", "CS 450", "CS 527"];
+    let grades = JSON.parse(localStorage.getItem('grades') || '[]');
+    // gradingScales: { "ClassName": [{name:"Exams", weight:40}, ...] }
+    const defaultScales = {
+      "CS 525": [
+        { name: "Programming Assignments", weight: 45 },
+        { name: "Final Exam", weight: 25 },
+        { name: "Midterm Exam", weight: 20 },
+        { name: "Quizzes", weight: 10 }
+      ],
+      "CS 450": [
+        { name: "Assignments", weight: 50 },
+        { name: "Midterm Exam", weight: 25 },
+        { name: "Final Exam", weight: 25 }
+      ],
+      "CS 527": [
+        { name: "Lab Assignments", weight: 45 },
+        { name: "Paper Presentation", weight: 15 },
+        { name: "Vulnerability Presentation", weight: 15 },
+        { name: "Final Exam", weight: 20 },
+        { name: "Paper Review", weight: 5 }
+      ]
+    };
+    // Merge defaults into any saved scales (don't overwrite user edits)
+    const savedScales = JSON.parse(localStorage.getItem('gradingScales') || '{}');
+    const mergedScales = Object.assign({}, defaultScales, savedScales);
+    let gradingScales = mergedScales;
+
+    const baselineGPA = 2.75;
+    const finalSemesterGPAKey = 'finalSemesterGPA';
+    const finalSemesterCreditsKey = 'finalSemesterCredits';
+
+    function saveData() {
+      localStorage.setItem('assignments', JSON.stringify(assignments));
+      localStorage.setItem('classes', JSON.stringify(classes));
+      localStorage.setItem('grades', JSON.stringify(grades));
+      localStorage.setItem('gradingScales', JSON.stringify(gradingScales));
+    }
+
+    // ===== NAVIGATION =====
+    const menuItems = document.querySelectorAll('.menu-item');
+    const screenMap = {
+      home: document.getElementById('home'),
+      add: document.getElementById('add'),
+      classes: document.getElementById('classes'),
+      grades: document.getElementById('grades'),
+      final: document.getElementById('final'),
+      calendar: document.getElementById('calendar'),
+      summary: document.getElementById('summary'),
+      calculator: document.getElementById('calculator'),
+    };
+
+    menuItems.forEach(item => {
+      item.addEventListener('click', () => {
+        menuItems.forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        const s = item.getAttribute('data-screen');
+        showScreen(s);
+        if (s === 'calendar') renderCalendar();
+        if (s === 'summary') renderSummary();
+        if (s === 'grades') renderGradeBreakdown();
+        if (s === 'calculator') populateCalcClasses();
+      });
+    });
+
+    function showScreen(name) {
+      for (const key in screenMap) {
+        screenMap[key].classList.toggle('active', key === name);
+      }
+    }
+
+    // ===== HOME =====
+    const assignmentsList = document.getElementById('assignments-list');
+    document.getElementById('add-assignment-btn').addEventListener('click', () => {
+      clearAddForm();
+      showScreen('add');
+    });
+
+    function renderHomeAssignments() {
+      assignmentsList.innerHTML = '';
+      if (assignments.length === 0) {
+        assignmentsList.innerHTML = '<p>No assignments yet. Click "Add Assignment" to start!</p>';
+        return;
+      }
+      assignments.forEach((a, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${a.name} — ${a.class} — Due: ${a.date}</span>`;
+        li.addEventListener('click', () => editAssignment(i));
+        assignmentsList.appendChild(li);
+      });
+    }
+
+    // ===== ADD/EDIT ASSIGNMENT =====
+    const assignmentNameInput = document.getElementById('assignment-name');
+    const assignmentDateInput = document.getElementById('assignment-date');
+    const assignmentClassSelect = document.getElementById('assignment-class');
+    const assignmentNotesInput = document.getElementById('assignment-notes');
+    const deleteAssignmentBtn = document.getElementById('delete-assignment-btn');
+    let editingAssignmentIndex = null;
+
+    document.getElementById('save-assignment-btn').addEventListener('click', () => {
+      const name = assignmentNameInput.value.trim();
+      const date = assignmentDateInput.value;
+      const cls = assignmentClassSelect.value;
+      const notes = assignmentNotesInput.value.trim();
+      if (!name || !date || !cls) { alert('Please fill out all required fields.'); return; }
+      if (editingAssignmentIndex === null) {
+        assignments.push({ name, date, class: cls, notes });
+      } else {
+        assignments[editingAssignmentIndex] = { name, date, class: cls, notes };
+      }
+      saveData(); renderHomeAssignments(); clearAddForm(); showScreen('home');
+    });
+
+    document.getElementById('cancel-assignment-btn').addEventListener('click', () => { clearAddForm(); showScreen('home'); });
+
+    deleteAssignmentBtn.addEventListener('click', () => {
+      if (editingAssignmentIndex === null) return;
+      if (confirm('Delete this assignment?')) {
+        assignments.splice(editingAssignmentIndex, 1);
+        saveData(); renderHomeAssignments(); clearAddForm(); showScreen('home');
+      }
+    });
+
+    function editAssignment(i) {
+      const a = assignments[i];
+      assignmentNameInput.value = a.name;
+      assignmentDateInput.value = a.date;
+      assignmentClassSelect.value = a.class;
+      assignmentNotesInput.value = a.notes || '';
+      editingAssignmentIndex = i;
+      deleteAssignmentBtn.style.display = 'inline-block';
+      showScreen('add');
+    }
+
+    function clearAddForm() {
+      assignmentNameInput.value = '';
+      assignmentDateInput.value = '';
+      assignmentClassSelect.value = '';
+      assignmentNotesInput.value = '';
+      editingAssignmentIndex = null;
+      deleteAssignmentBtn.style.display = 'none';
+    }
+
+    // ===== CLASSES =====
+    const classesList = document.getElementById('classes-list');
+    const newClassNameInput = document.getElementById('new-class-name');
+
+    function renderClasses() {
+      classesList.innerHTML = '';
+      if (classes.length === 0) {
+        classesList.innerHTML = '<p>No classes added yet.</p>';
+        return;
+      }
+      classes.forEach((cls, i) => {
+        const scale = gradingScales[cls] || [];
+        const totalWeight = scale.reduce((s, c) => s + Number(c.weight), 0);
+
+        const card = document.createElement('div');
+        card.className = 'class-card';
+
+        let scaleHTML = '';
+        if (scale.length > 0) {
+          scaleHTML = `
+            <table class="grading-scale-table">
+              <thead><tr><th>Category</th><th>Weight</th></tr></thead>
+              <tbody>
+                ${scale.map(c => `<tr><td>${c.name}</td><td>${c.weight}%</td></tr>`).join('')}
+              </tbody>
+            </table>
+            <div class="weight-total ${totalWeight === 100 ? 'ok' : 'warn'}">
+              Total: ${totalWeight}% ${totalWeight === 100 ? '✓' : '⚠ Should be 100%'}
+            </div>`;
+        } else {
+          scaleHTML = `<p style="font-size:0.85em; color:#ffb3d4; margin:4px 0;">No grading scale set — click "Edit Scale" to add from syllabus.</p>`;
+        }
+
+        card.innerHTML = `
+          <div class="class-card-header">
+            <h3>${cls}</h3>
+            <div class="btn-group">
+              <button onclick="openSyllabusModal('${cls}')">📋 Edit Scale</button>
+              <button onclick="deleteClass(${i})" style="background:#ff85b3;">Delete</button>
+            </div>
+          </div>
+          ${scaleHTML}
+        `;
+        classesList.appendChild(card);
+      });
+    }
+
+    document.getElementById('add-class-btn').addEventListener('click', () => {
+      const newCls = newClassNameInput.value.trim();
+      if (!newCls) { alert('Enter a class name'); return; }
+      if (classes.includes(newCls)) { alert('Class already exists'); return; }
+      classes.push(newCls);
+      saveData(); renderClasses(); renderClassOptions();
+      newClassNameInput.value = '';
+    });
+
+    function deleteClass(i) {
+      const cls = classes[i];
+      if (confirm(`Delete class "${cls}"? This will remove related assignments and grades.`)) {
+        classes.splice(i, 1);
+        delete gradingScales[cls];
+        assignments = assignments.filter(a => a.class !== cls);
+        grades = grades.filter(g => g.class !== cls);
+        saveData(); renderClasses(); renderHomeAssignments(); renderGrades(); renderClassOptions();
+      }
+    }
+
+    // ===== SYLLABUS MODAL =====
+    let editingSyllabusClass = null;
+
+    function openSyllabusModal(cls) {
+      editingSyllabusClass = cls;
+      document.getElementById('syllabus-class-name').textContent = cls;
+      const container = document.getElementById('categories-container');
+      container.innerHTML = '';
+      const existing = gradingScales[cls] || [];
+      if (existing.length === 0) {
+        addCategoryRow('', '');
+      } else {
+        existing.forEach(c => addCategoryRow(c.name, c.weight));
+      }
+      document.getElementById('syllabus-modal').style.display = 'block';
+      document.getElementById('syllabus-overlay').style.display = 'block';
+    }
+
+    function addCategoryRow(name = '', weight = '') {
+      const container = document.getElementById('categories-container');
+      const row = document.createElement('div');
+      row.className = 'category-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Category (e.g. Exams)" value="${name}" class="cat-name" />
+        <input type="number" placeholder="%" value="${weight}" class="weight-input cat-weight" min="0" max="100" step="1" />
+        <button onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(row);
+    }
+
+    document.getElementById('add-category-btn').addEventListener('click', () => addCategoryRow());
+
+    document.getElementById('save-syllabus-btn').addEventListener('click', () => {
+      const rows = document.querySelectorAll('#categories-container .category-row');
+      const categories = [];
+      let valid = true;
+      rows.forEach(row => {
+        const name = row.querySelector('.cat-name').value.trim();
+        const weight = parseFloat(row.querySelector('.cat-weight').value);
+        if (name && !isNaN(weight) && weight > 0) {
+          categories.push({ name, weight });
+        } else if (name || !isNaN(weight)) {
+          valid = false;
+        }
+      });
+      if (!valid) { alert('Each category needs a name and a positive weight.'); return; }
+      const total = categories.reduce((s, c) => s + c.weight, 0);
+      if (Math.abs(total - 100) > 0.01) {
+        if (!confirm(`Weights add up to ${total}%, not 100%. Save anyway?`)) return;
+      }
+      gradingScales[editingSyllabusClass] = categories;
+      saveData(); renderClasses(); closeSyllabusModal();
+      // Refresh category dropdown if grades screen visible
+      const activeGradeClass = document.getElementById('grade-class').value;
+      if (activeGradeClass === editingSyllabusClass) updateCategoryOptions(activeGradeClass);
+    });
+
+    document.getElementById('cancel-syllabus-btn').addEventListener('click', closeSyllabusModal);
+    document.getElementById('syllabus-overlay').addEventListener('click', closeSyllabusModal);
+
+    function closeSyllabusModal() {
+      document.getElementById('syllabus-modal').style.display = 'none';
+      document.getElementById('syllabus-overlay').style.display = 'none';
+      editingSyllabusClass = null;
+    }
+
+    // ===== CLASS OPTIONS (dropdowns) =====
+    function renderClassOptions() {
+      [document.getElementById('assignment-class'), document.getElementById('grade-class')].forEach(select => {
+        select.innerHTML = '<option value="" disabled selected>Select class</option>';
+        classes.forEach(cls => {
+          const opt = document.createElement('option');
+          opt.value = cls; opt.textContent = cls;
+          select.appendChild(opt);
+        });
+      });
+    }
+
+    // ===== CATEGORY OPTIONS =====
+    const gradeCategorySelect = document.getElementById('grade-category');
+    const gradeClassSelect = document.getElementById('grade-class');
+
+    gradeClassSelect.addEventListener('change', () => {
+      updateCategoryOptions(gradeClassSelect.value);
+    });
+
+    function updateCategoryOptions(cls) {
+      gradeCategorySelect.innerHTML = '';
+      const scale = gradingScales[cls] || [];
+      if (scale.length === 0) {
+        gradeCategorySelect.innerHTML = '<option value="">No scale set (general)</option>';
+      } else {
+        const general = document.createElement('option');
+        general.value = ''; general.textContent = '-- Select category --';
+        gradeCategorySelect.appendChild(general);
+        scale.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.name; opt.textContent = `${c.name} (${c.weight}%)`;
+          gradeCategorySelect.appendChild(opt);
+        });
+      }
+    }
+
+    // ===== GRADES =====
+    const gradesList = document.getElementById('grades-list');
+    const gpaDisplay = document.getElementById('gpa-display');
+
+    function renderGrades() {
+      gradesList.innerHTML = '';
+      if (grades.length === 0) {
+        gradesList.innerHTML = '<p>No grades added yet.</p>';
+        return;
+      }
+      grades.forEach((g, i) => {
+        const li = document.createElement('li');
+        const catBadge = g.category ? `<span class="category-badge">${g.category}</span>` : '';
+        li.innerHTML = `
+          <span>${g.assignment} — ${g.class}${catBadge} — Score: ${g.score}</span>
+          <button onclick="deleteGrade(${i})" style="background:#ff85b3; padding:6px 12px; margin:0;">Delete</button>
+        `;
+        gradesList.appendChild(li);
+      });
+    }
+
+    function deleteGrade(i) {
+      if (confirm('Delete this grade?')) {
+        grades.splice(i, 1);
+        saveData(); renderGrades(); updateGPA(); renderGradeBreakdown();
+      }
+    }
+
+    document.getElementById('add-grade-btn').addEventListener('click', () => {
+      const assignmentName = document.getElementById('grade-assignment-name').value.trim();
+      const cls = gradeClassSelect.value;
+      const category = gradeCategorySelect.value;
+      const score = parseFloat(document.getElementById('grade-score').value);
+
+      if (!assignmentName || !cls || isNaN(score)) {
+        alert('Fill all grade fields correctly'); return;
+      }
+      if (score < 0 || score > 100) { alert('Score must be between 0 and 100'); return; }
+
+      grades.push({ assignment: assignmentName, class: cls, category: category || null, score, credits: 1 });
+      saveData(); renderGrades(); updateGPA(); renderGradeBreakdown();
+
+      document.getElementById('grade-assignment-name').value = '';
+      gradeClassSelect.value = '';
+      gradeCategorySelect.innerHTML = '<option value="">-- Select class first --</option>';
+      document.getElementById('grade-score').value = '';
+    });
+
+    // ===== GRADE BREAKDOWN BY CLASS/CATEGORY =====
+    function renderGradeBreakdown() {
+      const section = document.getElementById('grade-breakdown-section');
+      section.innerHTML = '';
+      if (classes.length === 0) return;
+
+      classes.forEach(cls => {
+        const scale = gradingScales[cls];
+        if (!scale || scale.length === 0) return;
+
+        const classGrades = grades.filter(g => g.class === cls);
+        if (classGrades.length === 0) return;
+
+        let weightedSum = 0;
+        let weightUsed = 0;
+        let rows = '';
+
+        scale.forEach(cat => {
+          const catGrades = classGrades.filter(g => g.category === cat.name);
+          if (catGrades.length === 0) return;
+          const avg = catGrades.reduce((s, g) => s + g.score, 0) / catGrades.length;
+          const contribution = (avg * cat.weight) / 100;
+          weightedSum += contribution;
+          weightUsed += cat.weight;
+          rows += `<div class="breakdown-row">
+            <span>${cat.name} (${cat.weight}%)</span>
+            <span class="cat-score">${avg.toFixed(1)}% → ${contribution.toFixed(1)} pts</span>
+          </div>`;
+        });
+
+        if (!rows) return;
+
+        // Estimated class grade
+        const estimatedGrade = weightUsed > 0 ? (weightedSum / weightUsed * 100).toFixed(1) : '—';
+        const letter = scoreToLetter(weightedSum / (weightUsed / 100));
+
+        const div = document.createElement('div');
+        div.className = 'grade-breakdown';
+        div.innerHTML = `
+          <h4>${cls}</h4>
+          ${rows}
+          <div class="breakdown-final">Estimated Grade: ${weightedSum.toFixed(1)}% (${letter})</div>
+        `;
+        section.appendChild(div);
+      });
+    }
+
+    function scoreToLetter(score) {
+      if (score >= 93) return 'A';
+      if (score >= 90) return 'A-';
+      if (score >= 87) return 'B+';
+      if (score >= 83) return 'B';
+      if (score >= 80) return 'B-';
+      if (score >= 77) return 'C+';
+      if (score >= 73) return 'C';
+      if (score >= 70) return 'C-';
+      if (score >= 67) return 'D+';
+      if (score >= 60) return 'D';
+      return 'F';
+    }
+
+    // ===== GPA =====
+    function calculateGPA(gradesList) {
+      if (gradesList.length === 0) return baselineGPA;
+      let totalPoints = 0, totalCredits = 0;
+      gradesList.forEach(g => {
+        let points = 0;
+        if (g.score >= 90) points = 4.0;
+        else if (g.score >= 80) points = 3.0;
+        else if (g.score >= 70) points = 2.0;
+        else if (g.score >= 60) points = 1.0;
+        totalPoints += points * g.credits;
+        totalCredits += g.credits;
+      });
+      if (totalCredits === 0) return baselineGPA;
+      return (totalPoints / totalCredits).toFixed(2);
+    }
+
+    function updateGPA() {
+      const gpa = calculateGPA(grades);
+      gpaDisplay.textContent = gpa;
+      document.getElementById('summary-gpa').textContent = gpa;
+    }
+
+    // ===== FINAL GRADE =====
+    const finalGPAInput = document.getElementById('final-gpa-input');
+    const finalCreditsInput = document.getElementById('final-credits-input');
+    const adjustedGpaDisplay = document.getElementById('adjusted-gpa-display');
+
+    function calculateAdjustedGPA(finalGPA, finalCredits) {
+      const baselineCredits = 120;
+      const totalCredits = baselineCredits + finalCredits;
+      if (totalCredits === 0) return baselineGPA.toFixed(2);
+      return ((baselineGPA * baselineCredits + finalGPA * finalCredits) / totalCredits).toFixed(2);
+    }
+
+    function loadFinalGPAData() {
+      const savedGPA = parseFloat(localStorage.getItem(finalSemesterGPAKey));
+      const savedCredits = parseFloat(localStorage.getItem(finalSemesterCreditsKey));
+      if (!isNaN(savedGPA)) finalGPAInput.value = savedGPA;
+      if (!isNaN(savedCredits)) finalCreditsInput.value = savedCredits;
+      updateAdjustedGPADisplay();
+    }
+
+    function updateAdjustedGPADisplay() {
+      const fg = parseFloat(finalGPAInput.value);
+      const fc = parseFloat(finalCreditsInput.value);
+      if (isNaN(fg) || isNaN(fc)) {
+        adjustedGpaDisplay.textContent = baselineGPA.toFixed(2);
+        document.getElementById('summary-adjusted-gpa').textContent = baselineGPA.toFixed(2);
+        return;
+      }
+      const adj = calculateAdjustedGPA(fg, fc);
+      adjustedGpaDisplay.textContent = adj;
+      document.getElementById('summary-adjusted-gpa').textContent = adj;
+    }
+
+    document.getElementById('save-final-btn').addEventListener('click', () => {
+      const fg = parseFloat(finalGPAInput.value);
+      const fc = parseFloat(finalCreditsInput.value);
+      if (isNaN(fg) || fg < 0 || fg > 4) { alert('Enter a valid GPA between 0 and 4'); return; }
+      if (isNaN(fc) || fc <= 0) { alert('Enter valid credits'); return; }
+      localStorage.setItem(finalSemesterGPAKey, fg);
+      localStorage.setItem(finalSemesterCreditsKey, fc);
+      updateAdjustedGPADisplay();
+      alert('Final GPA saved!');
+    });
+
+    // ===== CALENDAR =====
+    const calendarContainer = document.getElementById('calendar-container');
+    const calendarHeader = document.getElementById('current-month-year');
+    const now2 = new Date();
+    let calendarYear = now2.getFullYear();
+    let calendarMonth = now2.getMonth();
+
+    function renderCalendar() {
+      calendarContainer.innerHTML = '';
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      calendarHeader.textContent = `${monthNames[calendarMonth]} ${calendarYear}`;
+      ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => {
+        const div = document.createElement('div');
+        div.textContent = d; div.className = 'calendar-header';
+        calendarContainer.appendChild(div);
+      });
+      const firstDayWeekday = new Date(calendarYear, calendarMonth, 1).getDay();
+      const lastDate = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      for (let i = 0; i < firstDayWeekday; i++) calendarContainer.appendChild(document.createElement('div'));
+      const today = new Date();
+      for (let d = 1; d <= lastDate; d++) {
+        const dateStr = `${calendarYear}-${String(calendarMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const dayDiv = document.createElement('div');
+        dayDiv.textContent = d; dayDiv.className = 'calendar-day';
+        if (d === today.getDate() && calendarMonth === today.getMonth() && calendarYear === today.getFullYear()) dayDiv.classList.add('today');
+        if (assignments.some(a => a.date === dateStr)) dayDiv.classList.add('assignment');
+        dayDiv.addEventListener('click', () => openDateModal(dateStr));
+        calendarContainer.appendChild(dayDiv);
+      }
+    }
+
+    document.getElementById('prev-month-btn').addEventListener('click', () => {
+      calendarMonth--; if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; } renderCalendar();
+    });
+    document.getElementById('next-month-btn').addEventListener('click', () => {
+      calendarMonth++; if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; } renderCalendar();
+    });
+
+    const dateModal = document.getElementById('date-modal');
+    const modalOverlay = document.getElementById('modal-overlay');
+
+    function openDateModal(dateStr) {
+      document.getElementById('modal-date').textContent = `Assignments for ${dateStr}`;
+      const modalList = document.getElementById('modal-assignment-list');
+      modalList.innerHTML = '';
+      const filtered = assignments.filter(a => a.date === dateStr);
+      if (filtered.length === 0) {
+        const li = document.createElement('li'); li.textContent = 'No assignments due.';
+        modalList.appendChild(li);
+      } else {
+        filtered.forEach(a => {
+          const li = document.createElement('li'); li.textContent = `${a.name} (${a.class})`;
+          modalList.appendChild(li);
+        });
+      }
+      dateModal.style.display = 'block'; modalOverlay.style.display = 'block';
+    }
+
+    document.getElementById('close-modal-btn').addEventListener('click', () => { dateModal.style.display = 'none'; modalOverlay.style.display = 'none'; });
+    modalOverlay.addEventListener('click', () => { dateModal.style.display = 'none'; modalOverlay.style.display = 'none'; });
+
+    // ===== SUMMARY CHARTS =====
+    let assignmentsPieChart, gradesBarChart, gpaLineChart;
+
+    function renderSummary() {
+      document.getElementById('total-assignments').textContent = assignments.length;
+      document.getElementById('total-classes').textContent = classes.length;
+      document.getElementById('summary-gpa').textContent = gpaDisplay.textContent;
+      document.getElementById('summary-adjusted-gpa').textContent = adjustedGpaDisplay.textContent;
+
+      const pieCtx = document.getElementById('assignmentsPie').getContext('2d');
+      const barCtx = document.getElementById('gradesBar').getContext('2d');
+      const lineCtx = document.getElementById('gpaLine').getContext('2d');
+
+      const assignmentCounts = {};
+      assignments.forEach(a => { assignmentCounts[a.class] = (assignmentCounts[a.class] || 0) + 1; });
+      if (assignmentsPieChart) assignmentsPieChart.destroy();
+      assignmentsPieChart = new Chart(pieCtx, {
+        type: 'pie',
+        data: {
+          labels: Object.keys(assignmentCounts),
+          datasets: [{ data: Object.values(assignmentCounts), backgroundColor: Object.keys(assignmentCounts).map((_, i) => `hsl(${330 + i * 30}, 80%, 70%)`), borderColor: '#fff', borderWidth: 2 }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#ff4f9a' } } } }
+      });
+
+      const gradeSums = {}, gradeCounts2 = {};
+      grades.forEach(g => { gradeSums[g.class] = (gradeSums[g.class] || 0) + g.score; gradeCounts2[g.class] = (gradeCounts2[g.class] || 0) + 1; });
+      const barLabels = Object.keys(gradeSums);
+      if (gradesBarChart) gradesBarChart.destroy();
+      gradesBarChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: barLabels,
+          datasets: [{ label: 'Avg Score', data: barLabels.map(c => (gradeSums[c] / gradeCounts2[c]).toFixed(1)), backgroundColor: 'rgba(255,79,154,0.7)', borderColor: 'rgba(255,79,154,1)', borderWidth: 1 }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { labels: { color: '#ff4f9a' } } } }
+      });
+
+      if (gpaLineChart) gpaLineChart.destroy();
+      const savedFinalGPA = parseFloat(localStorage.getItem(finalSemesterGPAKey));
+      const savedFinalCredits = parseFloat(localStorage.getItem(finalSemesterCreditsKey));
+      gpaLineChart = new Chart(lineCtx, {
+        type: 'line',
+        data: {
+          labels: ['Before Final Semester', 'Final Semester', 'Overall'],
+          datasets: [{ label: 'GPA', data: [baselineGPA, savedFinalGPA || null, savedFinalGPA && savedFinalCredits ? Number(calculateAdjustedGPA(savedFinalGPA, savedFinalCredits)) : baselineGPA], borderColor: '#ff4f9a', backgroundColor: 'rgba(255,79,154,0.4)', fill: true, tension: 0.3, spanGaps: true }]
+        },
+        options: { responsive: true, scales: { y: { min: 0, max: 4, ticks: { stepSize: 0.5 } } }, plugins: { legend: { labels: { color: '#ff4f9a' } } } }
+      });
+    }
+
+    // ===== GRADE CALCULATOR =====
+    const calcClassSelect = document.getElementById('calc-class');
+    const calcContainer = document.getElementById('calc-items-container');
+    const calcResult = document.getElementById('calc-result');
+    const calcResultBody = document.getElementById('calc-result-body');
+
+    function populateCalcClasses() {
+      calcClassSelect.innerHTML = '<option value="" disabled selected>Select class</option>';
+      classes.forEach(cls => {
+        const opt = document.createElement('option');
+        opt.value = cls; opt.textContent = cls;
+        calcClassSelect.appendChild(opt);
+      });
+    }
+
+    calcClassSelect.addEventListener('change', () => {
+      const cls = calcClassSelect.value;
+      const scale = gradingScales[cls] || [];
+      calcContainer.innerHTML = '';
+      calcResult.style.display = 'none';
+
+      if (scale.length === 0) {
+        calcContainer.innerHTML = '<p style="color:#ff85b3;">No grading scale set for this class. Go to Classes and add one first.</p>';
+        return;
+      }
+
+      // Pre-fill scores from existing grades
+      scale.forEach((cat, i) => {
+        const existing = grades.filter(g => g.class === cls && g.category === cat.name);
+        const avgScore = existing.length > 0
+          ? (existing.reduce((s, g) => s + g.score, 0) / existing.length).toFixed(1)
+          : '';
+
+        const div = document.createElement('div');
+        div.className = 'calc-item';
+        div.innerHTML = `
+          <label>${cat.name}</label>
+          <span class="weight-tag">${cat.weight}%</span>
+          <input type="number" min="0" max="100" step="0.1" placeholder="Score" value="${avgScore}" data-weight="${cat.weight}" data-name="${cat.name}" id="calc-input-${i}" />
+        `;
+        calcContainer.appendChild(div);
+      });
+
+      const btn = document.createElement('button');
+      btn.id = 'calc-run-btn';
+      btn.textContent = '🧮 Calculate';
+      btn.addEventListener('click', runCalculator);
+      calcContainer.appendChild(btn);
+
+      const passNote = document.createElement('p');
+      passNote.style.cssText = 'font-size:0.82em; color:#ff85b3; margin-top:6px;';
+      passNote.textContent = 'Leave a field blank to calculate what you need on that item.';
+      calcContainer.appendChild(passNote);
+    });
+
+    function runCalculator() {
+      const cls = calcClassSelect.value;
+      const scale = gradingScales[cls] || [];
+      const passingGrade = 60;
+
+      let earnedPoints = 0;
+      let earnedWeight = 0;
+      let unknownWeight = 0;
+      const unknownItems = [];
+      const knownItems = [];
+
+      scale.forEach((cat, i) => {
+        const input = document.getElementById(`calc-input-${i}`);
+        const val = parseFloat(input.value);
+        if (!isNaN(val) && input.value.trim() !== '') {
+          const contribution = (val * cat.weight) / 100;
+          earnedPoints += contribution;
+          earnedWeight += cat.weight;
+          knownItems.push({ name: cat.name, score: val, weight: cat.weight, contribution });
+        } else {
+          unknownWeight += cat.weight;
+          unknownItems.push(cat);
+        }
+      });
+
+      const pointsNeeded = passingGrade - earnedPoints;
+      const neededAvg = unknownWeight > 0 ? (pointsNeeded / unknownWeight) * 100 : null;
+
+      let html = '';
+      knownItems.forEach(item => {
+        html += `<div class="result-row"><span class="lbl">${item.name} (${item.weight}%)</span><span class="val">${item.score}% → ${item.contribution.toFixed(1)} pts</span></div>`;
+      });
+      html += `<div class="result-row" style="margin-top:6px;"><span class="lbl">Points earned so far</span><span class="val">${earnedPoints.toFixed(1)} / ${earnedWeight}</span></div>`;
+      html += `<div class="result-row"><span class="lbl">Points still available</span><span class="val">${unknownWeight}</span></div>`;
+      html += `<div class="result-row"><span class="lbl">Points needed to pass (60%)</span><span class="val">${Math.max(0, pointsNeeded).toFixed(1)}</span></div>`;
+
+      if (earnedPoints >= passingGrade) {
+        html += `<div class="result-highlight good">🎉 You've already passed! Current: ${earnedPoints.toFixed(1)}%</div>`;
+      } else if (neededAvg === null) {
+        html += `<div class="result-highlight bad">❌ No remaining items — final grade: ${earnedPoints.toFixed(1)}%</div>`;
+      } else if (neededAvg > 100) {
+        html += `<div class="result-highlight bad">❌ Passing is no longer possible (would need ${neededAvg.toFixed(1)}% on remaining items)</div>`;
+      } else if (unknownItems.length === 1) {
+        html += `<div class="result-highlight ${neededAvg <= 70 ? 'good' : neededAvg <= 85 ? 'warn' : 'bad'}">You need <strong>${neededAvg.toFixed(1)}%</strong> on ${unknownItems[0].name} to pass</div>`;
+      } else {
+        html += `<div class="result-highlight ${neededAvg <= 70 ? 'good' : neededAvg <= 85 ? 'warn' : 'bad'}">You need an average of <strong>${neededAvg.toFixed(1)}%</strong> across remaining items to pass</div>`;
+        unknownItems.forEach(item => {
+          html += `<div class="result-row"><span class="lbl">↳ ${item.name} (${item.weight}%)</span><span class="val">needs ~${neededAvg.toFixed(1)}%</span></div>`;
+        });
+      }
+
+      calcResultBody.innerHTML = html;
+      calcResult.style.display = 'block';
+    }
+
+    // ===== INIT =====
+    renderClassOptions();
+    renderHomeAssignments();
+    renderClasses();
+    renderGrades();
+    updateGPA();
+    loadFinalGPAData();
+    showScreen('home');
+  </script>
+</body>
+</html>
